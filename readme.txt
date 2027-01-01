@@ -5,11 +5,11 @@ Tags: notice bar, countdown timer, announcement bar, black friday, christmas
 Requires at least: 5.5
 Tested up to: 7.2
 Requires PHP: 7.2
-Stable tag: 2.4.2
+Stable tag: 2.5.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Countdown timers, announcement notice bars and festive animations for Black Friday, Christmas, Halloween and any sale or holiday.
+Schedule festive animations that switch on and off by themselves, plus countdown timers and notice bars for any sale or holiday.
 
 == Description ==
 
@@ -25,7 +25,8 @@ Create urgency with countdown timers, flash sale banners, and exclusive "Sale Mo
 🎆 **Celebration Ready** - New Year fireworks, confetti, and balloons  
 💝 **Valentine's Day** - Floating hearts, heart confetti, and pulsating hearts  
 🐣 **Easter** - Easter eggs and hopping bunnies  
-🔊 **Sound Effects** - Optional themed sounds (witch laugh, wolf howl, jingle bells, fireworks and more)
+🔊 **Sound Effects** - Optional themed sounds (witch laugh, wolf howl, jingle bells, fireworks and more)  
+📅 **Schedule It Once** - Pick a start and end date, turn on "Repeat every year", and your effects switch on and off by themselves. Christmas snow from 1 December to 6 January, every year.
 
 ### 🛍️ Black Friday & Cyber Monday Features
 
@@ -34,7 +35,7 @@ Maximize your Q4 revenue with dedicated tools:
 * **Sale Animations:** Falling "Sale" tags, shopping bags, and discount icons.
 * **Cyber Effects:** Matrix rain and glitch effects perfect for Cyber Monday tech deals.
 * **Pre-built Templates:** One-click setup for Black Friday (Dark/Red) and Cyber Monday (Neon/Tech).
-* **Scheduled Campaigns:** Set start/end dates for your sales banners automatically.
+* **Scheduled Campaigns:** Set start/end dates for your sales banners, and for your animations (Site Animations → Schedule), and repeat them every year.
 
 ### ✨ Key Features
 
@@ -152,6 +153,30 @@ Used only when an admin chooses to. Visitors never trigger them.
 
 == Frequently Asked Questions ==
 
+= How do I schedule Christmas snow to start and stop automatically? =
+
+Go to Seasonal Effects → Site Animations → Schedule, tick "Only show my effects between these dates", choose the From and Until dates (the last day is included) and save. Outside those dates your visitors get no animation, no sound and no effect code at all. For Christmas, Halloween, Black Friday, New Year or Valentine's Day, press the quick-fill button and the dates are filled in for you.
+
+= How do I make the effects come back every year? =
+
+Tick "Repeat every year" on the Schedule tab. Only the month and day count, so 1 December to 6 January starts again every December, across New Year. The Seasonal Effects dashboard always shows what the schedule is doing, for example "Running until January 6" or "Starts in 328 days".
+
+= Which timezone does the schedule use? =
+
+Your site's timezone (Settings → General). A day starts and ends at midnight there, and both the From and the Until date are included.
+
+= Does the schedule also control the notice bar and the countdown timer? =
+
+No. The notice bar has its own schedule (Notice Bar → Schedule) and a countdown timer always counts to the end date you give it. The Site Animations schedule only switches the animations, effects and their sounds.
+
+= Does scheduling work with page caching? =
+
+The dates are checked when a page is built. If you use a page caching plugin, pages cached before a start or end date can keep their old look until the cache is cleared, so clear it on those days.
+
+= What if I fill in only one date? =
+
+The schedule is only switched on when both dates are filled in. If you try to save it with one date missing, you get a message and the schedule stays off, so your effects never disappear by accident.
+
 = How do I set up a Black Friday sale banner? =
 
 Go to **Seasonal Effects → Notice Bar**, click the **Templates** tab, and select the **Black Friday** template. You can then customize the text and countdown timer in the Settings tab.
@@ -225,6 +250,12 @@ Yes! If you find this plugin helpful:
 
 == Changelog ==
 
+= 2.5.0 - 2027-01-01 =
+* New: schedule your animations. Site Animations → Schedule switches your effects on and off between two dates, with "Repeat every year" (also across New Year) and one-click dates for Halloween, Black Friday and Cyber Monday, Christmas, New Year and Valentine's Day.
+* New: the Seasonal Effects dashboard shows the schedule at a glance ("Running until…", "Starts in 12 days", "Ended") and has a Schedule button and card.
+* New: after you apply a seasonal template, a tip offers to schedule it for that occasion.
+* Applying a template keeps your schedule.
+
 = 2.4.2 - 2027-01-01 =
 * Tested with WordPress 7.2 and current PHP versions.
 * Fix early translation loading when notice bar settings are initialized.
@@ -279,6 +310,9 @@ Yes! If you find this plugin helpful:
 * Beta release
 
 == Upgrade Notice ==
+
+= 2.5.0 =
+Adds a schedule for your animations (Site Animations → Schedule) so seasonal effects start and stop by themselves, and can repeat every year. Nothing changes until you turn it on.
 
 = 2.4.1 =
 Adds an optional author newsletter sign-up and an optional deactivation survey. No changes to your effects, notice bar or countdowns.

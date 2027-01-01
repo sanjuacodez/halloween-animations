@@ -27,15 +27,44 @@ class Halloween_Animations_Admin {
     public function show_settings_saved_notice() {
         // Check if we're on the plugin page and settings were just updated
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display only, no action taken
-        if (isset($_GET['page']) && $_GET['page'] === 'halloween-animations' && isset($_GET['settings-updated']) && $_GET['settings-updated'] === 'true') {
+        if (isset($_GET['page']) && $_GET['page'] === 'halloween-animations' && isset($_GET['settings-updated']) && $_GET['settings-updated'] === 'true' && !$this->has_settings_error()) {
             // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display only
             $tab = isset($_GET['tab']) ? sanitize_text_field(wp_unslash($_GET['tab'])) : 'general';
             ?>
             <div class="notice notice-success is-dismissible">
-                <p><strong>✅ Settings saved successfully!</strong> The changes have been applied. You can see the effects on your site's frontend now.</p>
+                <p><strong>✅ Settings saved successfully!</strong> The changes have been applied. <?php echo wp_kses_post($this->visibility_note()); ?></p>
             </div>
             <?php
         }
+    }
+
+    /** Whether saving just produced an error notice (then the green "saved" banner would contradict it). */
+    private function has_settings_error() {
+        foreach (get_settings_errors('halloween_animations_settings') as $error) {
+            if (isset($error['type']) && 'error' === $error['type']) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * One sentence for the "saved" and "template applied" notices: either that the effects are visible now,
+     * or that the schedule is holding them back and until when.
+     */
+    private function visibility_note() {
+        $settings = get_option('halloween_animations_settings', array());
+        $enabled  = !is_array($settings) || !isset($settings['plugin_enabled']) || $settings['plugin_enabled'];
+        if (!$enabled || HA_Effects_Schedule::is_active($settings)) {
+            return esc_html__("You can see the effects on your site's frontend now.", 'halloween-animations');
+        }
+        $info = HA_Effects_Schedule::describe(HA_Effects_Schedule::evaluate($settings, current_datetime()));
+        return sprintf(
+            /* translators: 1: schedule state, for example "Starts in 3 days (December 1, 2027)", 2: link to the Schedule tab */
+            esc_html__('Your schedule is holding them back, so nothing is shown on your site yet. %1$s. %2$s', 'halloween-animations'),
+            esc_html($info['text']),
+            '<a href="' . esc_url(admin_url('admin.php?page=halloween-animations&tab=schedule')) . '">' . esc_html__('Change the schedule', 'halloween-animations') . '</a>'
+        );
     }
 
     public function add_admin_menu() {
@@ -97,6 +126,26 @@ class Halloween_Animations_Admin {
         
         $plugin_enabled = isset($settings['plugin_enabled']) ? $settings['plugin_enabled'] : true;
         $notice_bar_enabled = isset($notice_bar_options['enable']) && $notice_bar_options['enable'] === 'yes';
+
+        // Schedule: the animations only run inside the chosen dates.
+        $schedule_state = HA_Effects_Schedule::evaluate($settings, current_datetime());
+        $schedule_info  = HA_Effects_Schedule::describe($schedule_state);
+        $schedule_url   = admin_url('admin.php?page=halloween-animations&tab=schedule');
+        $schedule_allows = HA_Effects_Schedule::is_active($settings); // Same answer (and filter) the front end uses.
+        $effects_live   = $plugin_enabled && $schedule_allows;
+        if (!$plugin_enabled) {
+            $effects_tone = 'inactive';
+            $effects_icon = 'no';
+            $effects_text = 'Disabled';
+        } elseif (!$schedule_allows) {
+            $effects_tone = 'info';
+            $effects_icon = 'clock';
+            $effects_text = 'Paused by schedule';
+        } else {
+            $effects_tone = 'active';
+            $effects_icon = 'yes';
+            $effects_text = 'Active';
+        }
         ?>
         <div class="wrap seasonal-dashboard">
             <div class="seasonal-header-hero">
@@ -104,9 +153,12 @@ class Halloween_Animations_Admin {
                     <h1>✨ Seasonal Effects & Notice Bar</h1>
                     <p>Transform your website for any occasion with immersive animations and powerful announcements.</p>
                 </div>
-                <div class="hero-actions">
+                <div class="hero-actions ha-hero-actions">
                     <a href="<?php echo esc_url(admin_url('admin.php?page=halloween-animations&tab=templates')); ?>" class="button button-primary hero-button">
                         <span class="dashicons dashicons-layout"></span> Browse Templates
+                    </a>
+                    <a href="<?php echo esc_url(admin_url('admin.php?page=halloween-animations&tab=schedule')); ?>" class="button button-primary hero-button ha-hero-schedule">
+                        <span class="dashicons dashicons-calendar-alt"></span> <?php esc_html_e('Schedule Effects', 'halloween-animations'); ?>
                     </a>
                 </div>
             </div>
@@ -114,11 +166,19 @@ class Halloween_Animations_Admin {
             <?php do_action('sanjayshankar_connect_card', 'halloween-animations'); ?>
 
             <div class="dashboard-status-bar">
-                <div class="status-item <?php echo $plugin_enabled ? 'active' : 'inactive'; ?>">
-                    <span class="status-icon dashicons dashicons-<?php echo $plugin_enabled ? 'yes' : 'no'; ?>"></span>
+                <div class="status-item <?php echo esc_attr($effects_tone); ?>">
+                    <span class="status-icon dashicons dashicons-<?php echo esc_attr($effects_icon); ?>"></span>
                     <div class="status-details">
                         <strong>Seasonal Effects</strong>
-                        <span><?php echo $plugin_enabled ? 'Active' : 'Disabled'; ?></span>
+                        <span><?php echo esc_html($effects_text); ?></span>
+                    </div>
+                </div>
+                <div class="status-item <?php echo esc_attr($schedule_info['tone']); ?> ha-schedule-chip">
+                    <span class="status-icon dashicons dashicons-calendar-alt"></span>
+                    <div class="status-details">
+                        <strong><?php esc_html_e('Schedule', 'halloween-animations'); ?></strong>
+                        <span><?php echo esc_html($schedule_info['text']); ?></span>
+                        <a href="<?php echo esc_url($schedule_url); ?>"><?php echo 'off' === $schedule_state['status'] ? esc_html__('Set dates', 'halloween-animations') : esc_html__('Change dates', 'halloween-animations'); ?></a>
                     </div>
                 </div>
                 <div class="status-item <?php echo $notice_bar_enabled ? 'active' : 'inactive'; ?>">
@@ -132,7 +192,7 @@ class Halloween_Animations_Admin {
                     <span class="status-icon dashicons dashicons-chart-bar"></span>
                     <div class="status-details">
                         <strong>Active Animations</strong>
-                        <span><?php echo esc_html($active_effects); ?> Running</span>
+                        <span><?php echo esc_html($active_effects); ?> <?php echo $effects_live ? 'Running' : 'Enabled, not shown'; ?></span>
                     </div>
                 </div>
             </div>
@@ -154,6 +214,19 @@ class Halloween_Animations_Admin {
                         </div>
                     </div>
                     
+                    <div class="dashboard-card feature-card ha-schedule-card">
+                        <div class="card-icon" style="background: #e8f5e9; color: #2e7d32;">
+                            <span class="dashicons dashicons-calendar-alt"></span>
+                        </div>
+                        <div class="card-content">
+                            <h2><?php esc_html_e('Schedule Your Effects', 'halloween-animations'); ?></h2>
+                            <p><?php esc_html_e('Set a start and end date, for example 1 December to 6 January, and your snow, fireworks or spooky effects switch on and off by themselves. Turn on "Repeat every year" and they come back next season without you.', 'halloween-animations'); ?></p>
+                            <div class="card-actions">
+                                <a href="<?php echo esc_url($schedule_url); ?>" class="button button-primary"><?php echo 'off' === $schedule_state['status'] ? esc_html__('Set a Schedule', 'halloween-animations') : esc_html__('Edit Schedule', 'halloween-animations'); ?></a>
+                            </div>
+                        </div>
+                    </div>
+
                     <div class="dashboard-card feature-card">
                         <div class="card-icon" style="background: #fff3e0; color: #ff9800;">
                             <span class="dashicons dashicons-megaphone"></span>
@@ -199,6 +272,11 @@ class Halloween_Animations_Admin {
                         <h3>🚀 Quick Actions</h3>
                         <ul class="quick-links">
                             <li>
+                                <a href="<?php echo esc_url($schedule_url); ?>">
+                                    <span class="dashicons dashicons-calendar-alt"></span> <?php esc_html_e('Schedule effects', 'halloween-animations'); ?>
+                                </a>
+                            </li>
+                            <li>
                                 <a href="<?php echo esc_url(admin_url('admin.php?page=halloween-animations&tab=general')); ?>">
                                     <span class="dashicons dashicons-admin-settings"></span> General Settings
                                 </a>
@@ -218,7 +296,7 @@ class Halloween_Animations_Admin {
                     
                     <?php if ($active_effects > 0): ?>
                     <div class="dashboard-card info-card">
-                        <h3>Currently Running</h3>
+                        <h3><?php echo $effects_live ? 'Currently Running' : 'Your Effects'; ?></h3>
                         <div class="active-tags">
                             <?php 
                             $display_limit = 5;
@@ -233,6 +311,9 @@ class Halloween_Animations_Admin {
                             }
                             ?>
                         </div>
+                        <?php if ($plugin_enabled && !$schedule_allows) : ?>
+                            <p class="description" style="margin-top:10px;"><?php echo esc_html(sprintf(/* translators: %s: schedule state, for example "Starts in 3 days (December 1, 2027)" */ __('Not shown on your site right now. Schedule: %s', 'halloween-animations'), $schedule_info['text'])); ?></p>
+                        <?php endif; ?>
                     </div>
                     <?php endif; ?>
                     
@@ -396,6 +477,39 @@ class Halloween_Animations_Admin {
             }
         }
         
+        // Schedule tab: saved as a set, so an unticked box really switches it off.
+        if ('schedule' === $active_tab) {
+            $enabled = isset($input['schedule_enabled']) ? 1 : 0;
+            $repeat  = isset($input['schedule_repeat']) ? 1 : 0;
+            $start   = HA_Effects_Schedule::valid_date(isset($input['schedule_start']) ? $input['schedule_start'] : '');
+            $end     = HA_Effects_Schedule::valid_date(isset($input['schedule_end']) ? $input['schedule_end'] : '');
+
+            if ($enabled && (!$start || !$end)) {
+                $enabled = 0;
+                add_settings_error('halloween_animations_settings', 'ha_schedule_dates', __('Choose both a From and an Until date to turn the schedule on. The schedule was left off.', 'halloween-animations'), 'error');
+            }
+            if ($start && $end && !$repeat && $end < $start) {
+                list($start, $end) = array($end, $start);
+                add_settings_error('halloween_animations_settings', 'ha_schedule_swapped', __('The Until date was before the From date, so the two dates were swapped.', 'halloween-animations'), 'info');
+            }
+
+            if ($enabled && $repeat && $start && $end) {
+                $days = HA_Effects_Schedule::yearly_window_days($start, $end);
+                if ($days > 200) {
+                    add_settings_error('halloween_animations_settings', 'ha_schedule_long', sprintf(
+                        /* translators: %d: number of days */
+                        __('Heads up: with "Repeat every year" this runs for %d days every year, across New Year. If that is not what you meant, check the From and Until dates.', 'halloween-animations'),
+                        $days
+                    ), 'info');
+                }
+            }
+
+            $sanitized['schedule_enabled'] = $enabled;
+            $sanitized['schedule_repeat']  = $repeat;
+            $sanitized['schedule_start']   = $start;
+            $sanitized['schedule_end']     = $end;
+        }
+
         // Handle display_pages array
         if (isset($input['display_pages']) && is_array($input['display_pages'])) {
             $sanitized['display_pages'] = array_map('sanitize_text_field', $input['display_pages']);
@@ -519,13 +633,33 @@ class Halloween_Animations_Admin {
             // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display only
             if (isset($_GET['applied'])): ?>
                 <div class="notice notice-success is-dismissible" style="margin: 15px 0;">
-                    <p><strong>✅ Template applied successfully!</strong> The changes have been applied. You can see the animations and effects on your site's frontend now. Visit your website to view the changes in action!</p>
+                    <p><strong>✅ Template applied successfully!</strong> The changes have been applied. <?php echo wp_kses_post($this->visibility_note()); ?></p>
+                    <?php
+                    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only
+                    $ha_template = isset($_GET['template']) ? sanitize_key(wp_unslash($_GET['template'])) : '';
+                    $ha_preset   = HA_Effects_Schedule::preset_for_template($ha_template);
+                    $ha_presets  = HA_Effects_Schedule::presets();
+                    $ha_sched    = HA_Effects_Schedule::config(get_option('halloween_animations_settings', array()));
+                    if ($ha_preset && !$ha_sched['enabled']) :
+                        ?>
+                        <p>
+                            <?php
+                            printf(
+                                /* translators: %s: occasion name, for example Christmas */
+                                esc_html__('Tip: make it start and stop by itself. Schedule %s effects so they switch on and off every year.', 'halloween-animations'),
+                                esc_html($ha_presets[$ha_preset]['label'])
+                            );
+                            ?>
+                            <a class="button button-primary" href="<?php echo esc_url(admin_url('admin.php?page=halloween-animations&tab=schedule&preset=' . $ha_preset)); ?>"><?php esc_html_e('Schedule it', 'halloween-animations'); ?></a>
+                        </p>
+                    <?php endif; ?>
                 </div>
             <?php endif; ?>
             
             <nav class="nav-tab-wrapper">
                 <a href="?page=halloween-animations&tab=general" class="nav-tab <?php echo $tab === 'general' ? 'nav-tab-active' : ''; ?>">⚙️ General</a>
                 <a href="?page=halloween-animations&tab=templates" class="nav-tab <?php echo $tab === 'templates' ? 'nav-tab-active' : ''; ?>">📋 Templates</a>
+                <a href="?page=halloween-animations&tab=schedule" class="nav-tab <?php echo $tab === 'schedule' ? 'nav-tab-active' : ''; ?>">📅 Schedule</a>
                 <a href="?page=halloween-animations&tab=animations" class="nav-tab <?php echo $tab === 'animations' ? 'nav-tab-active' : ''; ?>">✨ Animations</a>
                 <a href="?page=halloween-animations&tab=sounds" class="nav-tab <?php echo $tab === 'sounds' ? 'nav-tab-active' : ''; ?>">🔊 Sound Effects</a>
             </nav>
@@ -536,6 +670,8 @@ class Halloween_Animations_Admin {
                     $this->render_general_tab();
                 } elseif ($tab === 'templates') {
                     $this->render_templates_tab();
+                } elseif ($tab === 'schedule') {
+                    $this->render_schedule_tab();
                 } elseif ($tab === 'animations') {
                     $this->render_animations_tab();
                 } elseif ($tab === 'sounds') {
@@ -546,6 +682,120 @@ class Halloween_Animations_Admin {
 
             <?php do_action('sanjayshankar_connect_box', 'halloween-animations'); ?>
         </div>
+        <?php
+    }
+
+    /**
+     * Render the Schedule tab: run the animations only between two dates, optionally every year.
+     */
+    private function render_schedule_tab() {
+        $settings = get_option('halloween_animations_settings', array());
+        $cfg      = HA_Effects_Schedule::config($settings);
+        $presets  = HA_Effects_Schedule::presets();
+        $prefilled = '';
+
+        // A preset linked from the "template applied" tip fills the form. Nothing is saved until the button is pressed.
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- display only, nothing is saved here.
+        $preset_id = isset($_GET['preset']) ? sanitize_key(wp_unslash($_GET['preset'])) : '';
+        $just_saved = isset($_GET['settings-updated']);
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
+        if ($preset_id && isset($presets[$preset_id]) && !$just_saved) {
+            $dates     = HA_Effects_Schedule::preset_dates($presets[$preset_id]);
+            $cfg       = array('enabled' => true, 'start' => $dates[0], 'end' => $dates[1], 'repeat' => true);
+            $prefilled = $presets[$preset_id]['label'];
+        }
+
+        $state = HA_Effects_Schedule::describe(HA_Effects_Schedule::evaluate($settings, current_datetime()));
+        ?>
+        <form action="options.php" method="post" class="ha-schedule-form">
+            <?php settings_fields('halloween_animations_settings'); ?>
+            <?php // Overrides the referer printed above so saving returns to the plain tab and a "Schedule it" preset is never re-applied over the saved dates. ?>
+            <input type="hidden" name="_wp_http_referer" value="<?php echo esc_attr(wp_make_link_relative(admin_url('admin.php?page=halloween-animations&tab=schedule'))); ?>">
+            <input type="hidden" name="halloween_animations_settings[_active_tab]" value="schedule">
+
+            <h2><?php esc_html_e('Switch your effects on and off by themselves', 'halloween-animations'); ?></h2>
+            <p><?php esc_html_e('Pick the dates your animations should run, for example 1 December to 6 January for snow. Outside those dates nothing is added to your pages. Turn on "Repeat every year" and it comes back next year without you.', 'halloween-animations'); ?></p>
+
+            <div class="ha-schedule-status ha-tone-<?php echo esc_attr($state['tone']); ?>">
+                <strong><?php esc_html_e('Right now:', 'halloween-animations'); ?></strong>
+                <?php echo esc_html($state['text']); ?>
+            </div>
+
+            <?php if ($prefilled) : ?>
+                <div class="notice notice-info inline">
+                    <p>
+                        <?php
+                        printf(
+                            /* translators: %s: occasion name, for example Christmas */
+                            esc_html__('The dates for %s are filled in below. Press "Save Schedule" to keep them.', 'halloween-animations'),
+                            '<strong>' . esc_html($prefilled) . '</strong>'
+                        );
+                        ?>
+                    </p>
+                </div>
+            <?php endif; ?>
+
+            <table class="form-table" role="presentation">
+                <tr>
+                    <th scope="row"><?php esc_html_e('Schedule', 'halloween-animations'); ?></th>
+                    <td>
+                        <label>
+                            <input type="checkbox" id="ha-schedule-enabled" name="halloween_animations_settings[schedule_enabled]" value="1" <?php checked($cfg['enabled']); ?>>
+                            <?php esc_html_e('Only show my effects between these dates', 'halloween-animations'); ?>
+                        </label>
+                        <p class="description"><?php esc_html_e('Leave this off and your effects are on all year. The notice bar has its own schedule.', 'halloween-animations'); ?></p>
+                    </td>
+                </tr>
+                <tr>
+                    <th scope="row"><label for="ha-schedule-start"><?php esc_html_e('From', 'halloween-animations'); ?></label></th>
+                    <td><input type="date" id="ha-schedule-start" name="halloween_animations_settings[schedule_start]" value="<?php echo esc_attr($cfg['start']); ?>"></td>
+                </tr>
+                <tr>
+                    <th scope="row"><label for="ha-schedule-end"><?php esc_html_e('Until', 'halloween-animations'); ?></label></th>
+                    <td>
+                        <input type="date" id="ha-schedule-end" name="halloween_animations_settings[schedule_end]" value="<?php echo esc_attr($cfg['end']); ?>">
+                        <p class="description"><?php esc_html_e('The last day is included.', 'halloween-animations'); ?></p>
+                    </td>
+                </tr>
+                <tr>
+                    <th scope="row"><?php esc_html_e('Repeat', 'halloween-animations'); ?></th>
+                    <td>
+                        <label>
+                            <input type="checkbox" id="ha-schedule-repeat" name="halloween_animations_settings[schedule_repeat]" value="1" <?php checked($cfg['repeat']); ?>>
+                            <?php esc_html_e('Repeat every year', 'halloween-animations'); ?>
+                        </label>
+                        <p class="description"><?php esc_html_e('Only the month and day count, and it also works across New Year (1 December to 6 January).', 'halloween-animations'); ?></p>
+                    </td>
+                </tr>
+                <tr>
+                    <th scope="row"><?php esc_html_e('Quick fill', 'halloween-animations'); ?></th>
+                    <td class="ha-presets">
+                        <?php foreach ($presets as $preset) :
+                            $dates = HA_Effects_Schedule::preset_dates($preset);
+                            ?>
+                            <button type="button" class="button" data-ha-preset data-start="<?php echo esc_attr($dates[0]); ?>" data-end="<?php echo esc_attr($dates[1]); ?>">
+                                <?php echo esc_html($preset['label']); ?>
+                                <small>(<?php echo esc_html(HA_Effects_Schedule::format($dates[0]) . ' – ' . HA_Effects_Schedule::format($dates[1])); ?>)</small>
+                            </button>
+                        <?php endforeach; ?>
+                        <p class="description"><?php esc_html_e('Fills in the dates for the next time it happens and turns on "Repeat every year". Press "Save Schedule" to keep them.', 'halloween-animations'); ?></p>
+                    </td>
+                </tr>
+            </table>
+
+            <p class="description">
+                <?php
+                printf(
+                    /* translators: 1: site timezone, 2: today's date in that timezone */
+                    esc_html__('Dates use your site timezone (%1$s). Today there: %2$s.', 'halloween-animations'),
+                    esc_html(wp_timezone_string()),
+                    esc_html(wp_date(get_option('date_format')))
+                );
+                ?>
+            </p>
+            <?php submit_button(__('Save Schedule', 'halloween-animations')); ?>
+            <p class="description"><?php esc_html_e('Using a page caching plugin? Pages cached before a start or end date can keep their old look until you clear the cache.', 'halloween-animations'); ?></p>
+        </form>
         <?php
     }
 
@@ -662,7 +912,7 @@ class Halloween_Animations_Admin {
                     if (response && response.success) {
                         // Stay on templates tab and show success message
                         // Add timestamp to prevent browser caching
-                        window.location.href = '?page=halloween-animations&tab=templates&applied=1&_t=' + new Date().getTime();
+                        window.location.href = '?page=halloween-animations&tab=templates&applied=1&template=' + encodeURIComponent(template) + '&_t=' + new Date().getTime();
                     } else {
                         var errorMsg = (response && response.data) ? response.data : 'Unknown error occurred';
                         alert('❌ Error: ' + errorMsg);
@@ -1230,6 +1480,12 @@ class Halloween_Animations_Admin {
             'mobile_enabled' => isset($current_settings['mobile_enabled']) ? $current_settings['mobile_enabled'] : 1,
             'display_pages' => isset($current_settings['display_pages']) ? $current_settings['display_pages'] : array('all'),
         );
+        // The schedule belongs to the site, not to a template: keep it.
+        foreach (array('schedule_enabled', 'schedule_start', 'schedule_end', 'schedule_repeat') as $schedule_key) {
+            if (isset($current_settings[$schedule_key])) {
+                $general_settings_to_keep[$schedule_key] = $current_settings[$schedule_key];
+            }
+        }
         
         // Start fresh with only general settings
         $current_settings = $general_settings_to_keep;
@@ -1306,6 +1562,21 @@ class Halloween_Animations_Admin {
             array('jquery'),
             HALLOWEEN_ANIMATIONS_VERSION,
             true
+        );
+
+        // Quick-fill buttons on the Schedule tab.
+        wp_add_inline_script('seasonal-admin-script', <<<'JS'
+document.addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-ha-preset]');
+    if (!btn) { return; }
+    var set = function (id, value) { var el = document.getElementById(id); if (el) { el.value = value; } };
+    var tick = function (id) { var el = document.getElementById(id); if (el) { el.checked = true; } };
+    set('ha-schedule-start', btn.getAttribute('data-start'));
+    set('ha-schedule-end', btn.getAttribute('data-end'));
+    tick('ha-schedule-enabled');
+    tick('ha-schedule-repeat');
+});
+JS
         );
 
         // "Copy" buttons for shortcode snippets on the dashboard.

@@ -43,6 +43,7 @@ Halloween Animations is a comprehensive WordPress plugin that adds various Hallo
 
 ### 🎯 Smart Features
 
+- **Schedule It Once**: Site Animations → Schedule runs your effects between two dates, optionally every year (also across New Year), with one-click dates for Halloween, Black Friday, Christmas, New Year and Valentine's Day; the dashboard shows what the schedule is doing
 - **Performance Optimized**: Animations pause when tab is inactive to save resources
 - **Accessibility Friendly**: Respects `prefers-reduced-motion` settings for accessibility
 - **Mobile Responsive**: Adapts animations and controls to different screen sizes
@@ -203,6 +204,12 @@ We welcome contributions! Please feel free to submit issues, feature requests, o
 4. Check that audio files are accessible
 
 ## 📝 Changelog
+
+### Version 2.5.0
+- Schedule for the animations (Site Animations → Schedule): start and end date, repeat every year, quick-fill presets, dashboard status
+- Tip after applying a seasonal template to schedule it; applying a template keeps the schedule
+
+See `readme.txt` for the full history.
 
 ### Version 1.0.0
 - Initial release

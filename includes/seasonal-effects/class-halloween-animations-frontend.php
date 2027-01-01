@@ -35,6 +35,11 @@ class Halloween_Animations_Frontend {
         if (!$this->get_setting('plugin_enabled', true)) {
             return false;
         }
+
+        // Outside the scheduled dates (Site Animations > Schedule) nothing is shown.
+        if (!HA_Effects_Schedule::is_active(is_array($this->settings) ? $this->settings : array())) {
+            return false;
+        }
         
         // Check if mobile is disabled and user is on mobile
         if (!$this->get_setting('mobile_enabled') && wp_is_mobile()) {

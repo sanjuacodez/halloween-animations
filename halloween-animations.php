@@ -3,7 +3,7 @@
  * Plugin Name: Seasonal Effects & Notice Bar (formerly Halloween Animations)
  * Plugin URI: https://github.com/sanjuacodez/halloween-animations
  * Description: Add festive seasonal animations, a versatile notice bar and countdown timers to your WordPress site. Perfect for Halloween, Christmas, New Year, Black Friday, and any special occasion!
- * Version: 2.4.2
+ * Version: 2.5.0
  * Author: Sanjay Shankar
  * Author URI: https://sanjayshankar.me
  * License: GPL v2 or later
@@ -26,7 +26,7 @@ if (!defined('ABSPATH')) {
 
 // Define plugin constants (keep backward compatibility)
 if (!defined('HALLOWEEN_ANIMATIONS_VERSION')) {
-    define('HALLOWEEN_ANIMATIONS_VERSION', '2.4.2');
+    define('HALLOWEEN_ANIMATIONS_VERSION', '2.5.0');
 }
 if (!defined('HALLOWEEN_ANIMATIONS_PLUGIN_DIR')) {
     define('HALLOWEEN_ANIMATIONS_PLUGIN_DIR', plugin_dir_path(__FILE__));
@@ -86,6 +86,7 @@ class Halloween_Animations {
         $this->notice_bar = HA_Notice_Bar::get_instance();
         
         // Load Seasonal Effects Module
+        require_once HALLOWEEN_ANIMATIONS_PLUGIN_DIR . 'includes/seasonal-effects/class-ha-effects-schedule.php';
         require_once HALLOWEEN_ANIMATIONS_PLUGIN_DIR . 'includes/seasonal-effects/class-halloween-animations-admin.php';
         $this->admin = new Halloween_Animations_Admin();
         
