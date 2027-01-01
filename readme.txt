@@ -1,7 +1,7 @@
 === Seasonal Effects & Notice Bar (formerly Halloween Animations) ===
 Contributors: sanju-shankar
 Donate link: https://buymeacoffee.com/sanjayshankar
-Tags: seasonal, animations, notice bar, black friday, christmas
+Tags: notice bar, countdown timer, announcement bar, black friday, christmas
 Requires at least: 5.5
 Tested up to: 7.2
 Requires PHP: 7.2
@@ -9,13 +9,13 @@ Stable tag: 2.4.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Boost your Black Friday & Cyber Monday sales with festive animations, countdown timers, and high-converting notice bars!
+Countdown timers, announcement notice bars and festive animations for Black Friday, Christmas, Halloween and any sale or holiday.
 
 == Description ==
 
-Created by [Sanjay Shankar](https://sanjayshankar.me).
-
 **Seasonal Effects** is the ultimate toolkit for holiday marketing and seasonal decorations. 
+
+Created by [Sanjay Shankar](https://sanjayshankar.me).
 
 🚀 **Boost Black Friday & Cyber Monday Sales**
 Create urgency with countdown timers, flash sale banners, and exclusive "Sale Mode" animations like falling price tags and shopping bags.
