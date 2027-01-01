@@ -83,6 +83,7 @@ class HA_Countdown {
                 HALLOWEEN_ANIMATIONS_VERSION,
                 true
             );
+            wp_set_script_translations('ha-countdown-block-editor', 'halloween-animations');
             wp_localize_script(
                 'ha-countdown-block-editor',
                 'haCountdownBlock',
@@ -142,6 +143,9 @@ class HA_Countdown {
      * moment, wherever they are.
      */
     public static function end_timestamp($end) {
+        if (!is_scalar($end)) {
+            return 0;
+        }
         $end = trim((string) $end);
         if ('' === $end) {
             return 0;
@@ -168,7 +172,17 @@ class HA_Countdown {
         if (!$end) {
             // Only editors see the hint; visitors see nothing rather than a broken timer.
             if (current_user_can('edit_posts')) {
-                return '<p class="ha-countdown-timer-notice">' . esc_html__('Countdown timer: set an end date to display it.', 'halloween-animations') . '</p>';
+                return '<p class="ha-countdown-timer-notice">' . esc_html__('Countdown timer: the end date is missing or not understood. Choose a valid end date to display it.', 'halloween-animations') . '</p>';
+            }
+            return '';
+        }
+
+        // Ended, with no end message: the timer is meant to disappear. Visitors see
+        // nothing. In the block editor a visible note is shown instead, because an
+        // empty preview would collapse to an invisible box that cannot be clicked.
+        if ($end <= time() && '' === trim((string) $atts['expired_text'])) {
+            if (defined('REST_REQUEST') && REST_REQUEST && current_user_can('edit_posts')) {
+                return '<p class="ha-countdown-timer-notice">' . esc_html__('Countdown timer: this timer has ended and has no end message, so visitors see nothing. Choose a later end date or add a message.', 'halloween-animations') . '</p>';
             }
             return '';
         }

@@ -9,6 +9,7 @@
 	var BlockControls = blockEditor.BlockControls;
 	var AlignmentToolbar = blockEditor.AlignmentToolbar;
 	var useBlockProps = blockEditor.useBlockProps;
+	var useState = element.useState;
 	var PanelColorSettings = blockEditor.PanelColorSettings;
 	var PanelBody = components.PanelBody;
 	var SelectControl = components.SelectControl;
@@ -24,9 +25,24 @@
 		return { value: key, label: config.styles[key] };
 	});
 
-	// Local "YYYY-MM-DDTHH:MM" for the picker; stored as "YYYY-MM-DD HH:MM" in site time.
+	// Stored as "YYYY-MM-DD HH:MM" in site time; the picker wants "YYYY-MM-DDTHH:MM".
+	// Anything else (older content, hand-edited markup, a value only PHP understands)
+	// counts as "no date" for the picker, because the picker throws on values it cannot
+	// parse and that takes the whole block down.
+	var END_FORMAT = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::\d{2})?)?$/;
+	function normalize(value) {
+		var m = END_FORMAT.exec(value || '');
+		if (!m) {
+			return '';
+		}
+		var d = new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0));
+		if (isNaN(d.getTime()) || d.getMonth() !== +m[2] - 1 || d.getDate() !== +m[3]) {
+			return '';
+		}
+		return m[1] + '-' + m[2] + '-' + m[3] + 'T' + (m[4] || '00') + ':' + (m[5] || '00');
+	}
 	function toPicker(value) {
-		return value ? value.replace(' ', 'T') : undefined;
+		return normalize(value) || undefined;
 	}
 	function fromPicker(value) {
 		return value ? value.slice(0, 16).replace('T', ' ') : '';
@@ -35,13 +51,15 @@
 		if (!value) {
 			return __('Choose end date & time', 'halloween-animations');
 		}
-		var d = new Date(value.replace(' ', 'T'));
-		return isNaN(d.getTime()) ? value : d.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+		var local = normalize(value);
+		// "YYYY-MM-DDTHH:MM" is parsed as local time, which is what we want to show.
+		return local ? new Date(local).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : value;
 	}
 
 	function EndDatePicker(props) {
 		return el(Dropdown, {
 			popoverProps: { placement: 'bottom-start' },
+			onToggle: props.onToggle,
 			renderToggle: function (toggle) {
 				return el(Button, {
 					variant: props.value ? 'secondary' : 'primary',
@@ -66,8 +84,13 @@
 			var a = props.attributes;
 			var set = props.setAttributes;
 			var blockProps = useBlockProps();
-			var tzNote = config.timezone
-				? __('Counts down in your site timezone:', 'halloween-animations') + ' ' + config.timezone
+			// True while the date popover in the placeholder is open. The placeholder has to
+			// stay mounted then, otherwise the first click on a day swaps in the preview,
+			// closes the popover and the time can never be set.
+			var pickerState = useState(false);
+			var tzName = config.timezone === '+00:00' ? 'UTC' : config.timezone;
+			var tzNote = tzName
+				? __('Counts down in your site timezone:', 'halloween-animations') + ' ' + tzName
 				: '';
 
 			var inspector = el(InspectorControls, {},
@@ -134,13 +157,17 @@
 				el(AlignmentToolbar, { value: a.align, onChange: function (v) { set({ align: v || 'center' }); } })
 			);
 
-			var body = a.end
+			var body = a.end && !pickerState[0]
 				? el(ServerSideRender, { block: 'halloween-animations/countdown', attributes: a })
 				: el(Placeholder, {
 					icon: 'clock',
 					label: __('Countdown Timer', 'halloween-animations'),
 					instructions: __('Pick when the countdown ends. You can change the style in the block settings.', 'halloween-animations')
-				}, el(EndDatePicker, { value: a.end, onChange: function (v) { set({ end: v }); } }));
+				}, el(EndDatePicker, {
+					value: a.end,
+					onChange: function (v) { set({ end: v }); },
+					onToggle: function (isOpen) { pickerState[1](isOpen); }
+				}));
 
 			return el(Fragment, {}, toolbar, inspector, el('div', blockProps, body));
 		},

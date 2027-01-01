@@ -27,6 +27,11 @@
 			});
 			if (!left) {
 				el.classList.add('is-expired');
+				// No end message: the timer disappears once it ends.
+				var message = el.querySelector('.ha-ct-expired');
+				if (message && !message.textContent.trim()) {
+					el.style.display = 'none';
+				}
 			}
 		});
 	}

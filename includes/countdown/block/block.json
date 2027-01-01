@@ -10,7 +10,9 @@
 	"textdomain": "halloween-animations",
 	"supports": {
 		"html": false,
-		"align": false
+		"align": false,
+		"customClassName": false,
+		"customCSS": false
 	},
 	"attributes": {
 		"end": { "type": "string", "default": "" },

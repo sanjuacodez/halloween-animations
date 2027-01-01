@@ -16,20 +16,26 @@ class HA_Notice_Bar_Settings {
      *
      * @var array
      */
-    private $sections;
+    private $sections = array();
 
     /**
      * Constructor.
      */
     public function __construct() {
-        $this->init_sections();
+        // Settings contain translated labels; build them after WordPress init.
+        // Activation and late-loaded integrations may instantiate us after init.
+        if (did_action('init')) {
+            $this->init_sections();
+        } else {
+            add_action('init', array($this, 'init_sections'), 0);
+        }
         add_action('admin_init', array($this, 'register_settings'));
     }
 
     /**
      * Initialize settings sections.
      */
-    private function init_sections() {
+    public function init_sections() {
         $this->sections = array(
             'general' => array(
                 'title' => __('General Settings', 'halloween-animations'),

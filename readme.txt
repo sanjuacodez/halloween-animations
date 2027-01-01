@@ -3,15 +3,17 @@ Contributors: sanju-shankar
 Donate link: https://buymeacoffee.com/sanjayshankar
 Tags: seasonal, animations, notice bar, black friday, christmas
 Requires at least: 5.5
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.2
-Stable tag: 2.4.1
+Stable tag: 2.4.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
 Boost your Black Friday & Cyber Monday sales with festive animations, countdown timers, and high-converting notice bars!
 
 == Description ==
+
+Created by [Sanjay Shankar](https://sanjayshankar.me).
 
 **Seasonal Effects** is the ultimate toolkit for holiday marketing and seasonal decorations. 
 
@@ -106,7 +108,7 @@ Created with 🎃 by [Sanjay Shankar](https://sanjayshankar.me)
 **Connect:**
 * [WordPress Profile](https://profiles.wordpress.org/sanju-shankar/)
 * [GitHub](https://github.com/sanjuacodez)
-* [LinkedIn](https://www.linkedin.com/in/sanjayshankar/)
+* [LinkedIn](https://www.linkedin.com/in/sanjay-shankar-a6885224/)
 * [Website](https://sanjayshankar.me)
 
 **Support Development:**
@@ -222,6 +224,15 @@ Yes! If you find this plugin helpful:
 7. Style countdown timer by yourself
 
 == Changelog ==
+
+= 2.4.2 - 2027-01-01 =
+* Tested with WordPress 7.2 and current PHP versions.
+* Fix early translation loading when notice bar settings are initialized.
+* Fix: a countdown that has ended with an empty "Message when finished" no longer leaves an invisible, unclickable block in the editor. Visitors see nothing, and the editor shows a short note.
+* Fix: the Countdown Timer block no longer crashes when the stored end date cannot be parsed.
+* Fix: the end date picker in the block placeholder now stays open after choosing a day, so you can set the time.
+* Fix: the block no longer offers an Additional CSS field that broke the timer style, or a CSS class field that had no effect.
+* Tweak: the block editor strings are now translatable.
 
 = 2.4.1 - 2026-10-22 =
 * New: optional newsletter sign-up from the plugin author on the Seasonal Effects dashboard and Site Animations screen. Nothing is sent unless you click Subscribe, and closing the card hides it for 30 days.
